@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>KAR-Modell</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d1d1d;
+      --muted: #555;
+      --travel: 17px;
+      color: var(--ink);
+      background: #fff;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(940px, calc(100% - 32px)); margin-inline: auto; padding-block: 18px 24px; }
+    h2 { margin: 0; font-size: clamp(1.13rem, 2.5vw, 1.55rem); line-height: 1.2; overflow-wrap: anywhere; }
+    :focus-visible { outline: 2px solid #1d1d1d; outline-offset: 3px; }
+    .boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .board h2 { text-align: center; margin-bottom: 10px; }
+    .console {
+      min-width: 0;
+      border: 1px solid #303030;
+      box-shadow: -4px 4px 0 #b0b0b0;
+      padding: 13px 15px 10px;
+      background: white;
+      min-height: 455px;
+    }
+    .channels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; min-height: 304px; }
+    .vertical-channel { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .79rem; }
+    .slider { --position: 0%; min-width: 0; position: relative; }
+    .slider.horizontal { height: 44px; }
+    .slider.vertical { width: 100%; max-width: 57px; height: 100%; min-height: 155px; }
+    .slider input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      direction: ltr;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+    }
+    .slider.vertical input { writing-mode: vertical-lr; direction: rtl; }
+    .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; }
+    .slider input::-moz-range-thumb { box-sizing: border-box; width: 34px; height: 34px; border: 0; }
+    .slider input:focus-visible + .rail { outline: 2px solid #1d1d1d; outline-offset: 4px; }
+    .rail { position: absolute; z-index: 0; pointer-events: none; }
+    .horizontal .rail { inset: calc(50% - 8px) var(--travel); }
+    .vertical .rail { inset: var(--travel) calc(50% - 8px); }
+    .rail::before, .rail::after { content: ""; position: absolute; }
+    .rail::before { inset: 0; background: #a2a2a2; }
+    .horizontal .rail::before { clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); }
+    .vertical .rail::before { clip-path: polygon(0 0, 100% 0, 54% 100%, 46% 100%); }
+    .rail::after { inset: -2px 0; border-inline: 1px solid #555; }
+    .vertical .rail::after { inset: 0 -2px; border: 0; border-block: 1px solid #555; }
+    .knob {
+      position: absolute;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid #171717;
+      border-radius: 4px;
+      background: #292929;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 750;
+      line-height: 1;
+      transform: translate(-50%, -50%);
+    }
+    .horizontal .knob { top: 50%; left: var(--position); }
+    .vertical .knob { left: 50%; top: calc(100% - var(--position)); }
+    .balance { margin-top: 30px; }
+    .pressure-console, .pressure-list { display: flex; flex-direction: column; }
+    .pressure-list { flex: 1; justify-content: space-between; }
+    .pressure-list .category-start { margin-top: 7px; }
+    .legend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 9px; margin: 13px 0 0; font-size: .88rem; }
+    .legend dt { font-weight: 750; }
+    .legend dd { margin: 0; overflow-wrap: anywhere; }
+    @media (max-width: 700px) {
+      main { width: calc(100% - 28px); }
+      .boards { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .console { padding: 9px 10px 7px; min-height: 0; }
+      .channels { min-height: 150px; }
+      .balance { margin-top: 8px; }
+      .board h2 { text-align: left; }
+    }
+    @media (forced-colors: active) {
+      .rail::before, .knob { forced-color-adjust: none; }
+      .rail::before { background: GrayText; }
+      .knob { background: ButtonText; color: ButtonFace; border-color: ButtonFace; }
+      .slider input:focus-visible + .rail { outline-color: Highlight; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="boards">
+      <section class="board" aria-labelledby="info-heading">
+        <h2 id="info-heading">Informations&shy;anforderungen</h2>
+        <div class="console">
+          <div class="scale" aria-hidden="true"><span>hoch</span></div>
+          <div class="channels" id="info"></div>
+          <div class="scale" aria-hidden="true"><span>niedrig</span></div>
+          <div class="balance" id="balance"></div>
+          <div class="scale" aria-hidden="true"><span>niedrig</span><span>hoch</span></div>
+        </div>
+        <dl class="legend" id="info-legend" aria-label="Legende zu den Informationsanforderungen"></dl>
+      </section>
+
+      <section class="board" aria-labelledby="druck-heading">
+        <h2 id="druck-heading">Druckbedingungen</h2>
+        <div class="console pressure-console">
+          <div class="pressure-list" id="druck"></div>
+          <div class="scale" aria-hidden="true"><span>niedrig</span><span>hoch</span></div>
+        </div>
+        <dl class="legend" id="druck-legend" aria-label="Legende zu den Druckbedingungen"></dl>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const requirements = [
+      { code: "o", label: "optisch", board: "info", vertical: true },
+      { code: "a", label: "akustisch", board: "info", vertical: true },
+      { code: "t", label: "taktil", board: "info", vertical: true },
+      { code: "k", label: "kinästhetisch", board: "info", vertical: true },
+      { code: "v", label: "vestibulär", board: "info", vertical: true },
+      { code: "G", label: "Gleichgewichtsanforderung", board: "info", container: "balance" },
+      { code: "P", label: "Präzisionsdruck", board: "druck" },
+      { code: "Z", label: "Zeitdruck", board: "druck" },
+      { code: "K₁", label: "Simultankoordination", board: "druck", categoryStart: true },
+      { code: "K₂", label: "Sukzessivkoordination", board: "druck" },
+      { code: "K₃", label: "Muskelauswahl", board: "druck" },
+      { code: "S₁", label: "Situationsvariabilität", board: "druck", categoryStart: true },
+      { code: "S₂", label: "Situationskomplexität", board: "druck" },
+      { code: "B₁", label: "physisch-konditionelle Beanspruchung", board: "druck", categoryStart: true },
+      { code: "B₂", label: "psychische Beanspruchung", board: "druck" }
+    ];
+    const storageKey = "kar-modell.v1";
+    const positions = loadPositions();
+
+    function loadPositions() {
+      let saved;
+      try {
+        saved = JSON.parse(localStorage.getItem(storageKey));
+      } catch {
+        // Start with the default positions if browser storage is unavailable.
+      }
+      return Object.fromEntries(requirements.map(({ code }) => {
+        const value = saved?.[code];
+        return [code, Number.isFinite(value) && value >= 0 && value <= 100 ? value : 0];
+      }));
+    }
+
+    function savePositions() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(positions));
+      } catch {
+        // The sliders still work for the current page.
+      }
+    }
+
+    function positionKnob(control, value) {
+      control.slider.style.setProperty("--position", value + "%");
+      control.input.setAttribute("aria-valuetext", Math.round(value) + " von 100");
+    }
+
+    function createSlider(requirement) {
+      const slider = document.createElement("div");
+      slider.classList.add("slider", requirement.vertical ? "vertical" : "horizontal");
+      if (requirement.categoryStart) slider.classList.add("category-start");
+
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.step = "any";
+      input.setAttribute("aria-label", requirement.label + " (" + requirement.code + ")");
+      input.setAttribute("aria-orientation", requirement.vertical ? "vertical" : "horizontal");
+
+      const rail = document.createElement("span");
+      rail.className = "rail";
+      rail.setAttribute("aria-hidden", "true");
+      const knob = document.createElement("span");
+      knob.className = "knob";
+      knob.textContent = requirement.code;
+      rail.append(knob);
+      slider.append(input, rail);
+
+      const container = document.getElementById(requirement.container ?? requirement.board);
+      if (requirement.vertical) {
+        const channel = document.createElement("div");
+        channel.className = "vertical-channel";
+        channel.append(slider);
+        container.append(channel);
+      } else {
+        container.append(slider);
+      }
+
+      const term = document.createElement("dt");
+      term.textContent = requirement.code;
+      const description = document.createElement("dd");
+      description.textContent = requirement.label;
+      document.getElementById(requirement.board + "-legend").append(term, description);
+
+      const control = { slider, input };
+      input.value = String(positions[requirement.code]);
+      positionKnob(control, input.valueAsNumber);
+      input.addEventListener("input", () => {
+        const value = input.valueAsNumber;
+        positions[requirement.code] = value;
+        positionKnob(control, value);
+        savePositions();
+      });
+    }
+
+    requirements.forEach(createSlider);
+  </script>
+</body>
+</html>
